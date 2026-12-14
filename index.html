@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fléchettes, score de match</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#16211d">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef1ec;--fg:#14201a;--panel:#fff;--mute:#5c6b62;--acc:#0a7a45;--accfg:#fff;--line:#cfd8d1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16211d;--fg:#eef3ee;--panel:#213029;--mute:#9db0a5;--acc:#3ccf83;--accfg:#08150e;--line:#33473d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#16211d;--fg:#eef3ee;--panel:#213029;--mute:#9db0a5;--acc:#3ccf83;--accfg:#08150e;--line:#33473d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:500 18px/1.3 "Barlow Semi Condensed",system-ui,sans-serif;touch-action:manipulation}
+main{max-width:480px;margin:auto;padding:10px}
+h1{margin:12px 0 18px;font-size:34px}
+input,select,button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+button{cursor:pointer;font-weight:700}
+button:disabled{opacity:.4}
+.go{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+.row>input,.row>select{flex:1;min-width:0}
+.bar{justify-content:space-between;color:var(--mute)}
+.pl{display:flex;align-items:center;gap:10px;background:var(--panel);border:2px solid transparent;border-radius:10px;padding:2px 12px;margin-bottom:5px}
+.pl.on{border-color:var(--acc)}
+.pl div{flex:1;min-width:0;overflow-wrap:anywhere}
+.pl small{display:block;color:var(--mute);font-size:14px}
+.pl b{font-size:40px;font-variant-numeric:tabular-nums}
+#slots span{flex:1;text-align:center;border:1px dashed var(--line);border-radius:8px;padding:6px}
+#slots strong{min-width:52px;text-align:right;font-size:26px}
+#msg{min-height:26px;text-align:center;color:var(--acc);font-weight:700}
+svg{display:block;width:100%;user-select:none;-webkit-tap-highlight-color:transparent}
+[data-v]{cursor:pointer;stroke:#aab0ad;stroke-width:1}
+.hit{filter:brightness(1.8) saturate(1.4)}
+text{fill:#fff;font-weight:700;font-size:20px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#actions{position:sticky;bottom:env(safe-area-inset-bottom,0px);background:var(--bg);padding:8px 0;margin:0}
+#actions button{flex:1;padding:14px 6px}
+#actions #next{flex:2}
+#log div{border-top:1px solid var(--line);padding:6px 0;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips .sel{background:var(--acc);border-color:var(--acc);color:var(--accfg)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stats div,.m{background:var(--panel);border-radius:10px;padding:8px 12px}
+.stats b{display:block;font-size:30px}
+.pc{font-size:12px}
+.pc.d{fill:#111}
+#zinfo{text-align:center;font-weight:700}
+.m{margin-bottom:6px}
+small{color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<section id="setup">
+  <h1>Qui joue ?</h1>
+  <div class="chips" id="names"></div>
+  <div class="row"><input id="newname" maxlength="20" placeholder="Prénom" aria-label="Prénom du nouveau profil"><button id="add">Créer le profil</button></div>
+  <div class="row"><label for="start">Score de départ</label><select id="start"><option>301</option><option selected>501</option><option>701</option></select></div>
+  <div class="row"><label for="target">Manches gagnantes</label><select id="target"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></div>
+  <div class="row"><label for="out">Fin de manche</label><select id="out"><option value="1">Double obligatoire</option><option value="0">Fin libre</option></select></div>
+  <div class="row"><button id="go" class="go" style="flex:1">Commencer le match</button></div>
+  <div class="row"><button id="showstats" style="flex:1">Statistiques et historique</button></div>
+  <div class="row"><input id="url" placeholder="Adresse de synchronisation" aria-label="Adresse de synchronisation"><button id="link">Synchroniser</button></div>
+  <small id="sync"></small>
+</section>
+<section id="stats" hidden>
+  <div class="row bar"><span>Statistiques</span><button id="back">Retour</button></div>
+  <div class="chips" id="who"></div>
+  <div id="detail"></div>
+  <p><button id="del">Supprimer ce profil</button></p>
+</section>
+<section id="game" hidden>
+  <div class="row bar"><span id="info"></span><button id="quit">Nouveau match</button></div>
+  <div id="board"></div>
+  <div class="row" id="slots"></div>
+  <div id="msg" aria-live="polite"></div>
+  <svg id="target-svg" viewBox="-200 -200 400 400" aria-label="Cible de fléchettes"></svg>
+  <div class="row" id="actions"><button id="miss">Raté (0)</button><button id="undo">Annuler</button><button id="next" class="go">Joueur suivant</button></div>
+  <div id="log"></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), KEY='flechettes-v2';
+const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+let S=null, H=[];
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const label=(v,m)=>!m?'Raté':v==25?(m==2?'Bull':'25'):(m==3?'T':m==2?'D':'')+v;
+
+/* Cible : doubles et triples élargis pour le doigt */
+const pt=(r,a)=>(r*Math.sin(a*Math.PI/180)).toFixed(2)+' '+(-r*Math.cos(a*Math.PI/180)).toFixed(2);
+let g='<circle r="199" fill="#111"/>';
+ORDER.forEach((v,i)=>{
+  const a=i*18-9,b=a+18;
+  [[140,170,2],[105,140,1],[73,105,3],[34,73,1]].forEach(([r1,r2,m])=>{
+    const fill=m==1?(i%2?'#eadfbe':'#1c1c1c'):(i%2?'#12874a':'#cc2b2b');
+    g+=`<path data-v="${v}" data-m="${m}" fill="${fill}" d="M${pt(r2,a)}A${r2} ${r2} 0 0 1 ${pt(r2,b)}L${pt(r1,b)}A${r1} ${r1} 0 0 0 ${pt(r1,a)}Z"/>`;
+  });
+  const [x,y]=pt(185,i*18).split(' ');
+  g+=`<text x="${x}" y="${y}">${v}</text>`;
+});
+g+='<circle data-v="25" data-m="1" r="34" fill="#12874a"/><circle data-v="25" data-m="2" r="17" fill="#cc2b2b"/>';
+$('target-svg').innerHTML=g;
+
+/* Finition conseillée */
+const D=(v,m)=>({v,m,p:v*m});
+const nums=Array.from({length:20},(_,i)=>20-i);
+const ALL=[...nums.map(v=>D(v,3)),...nums.map(v=>D(v,1)),D(25,1),...nums.map(v=>D(v,2)),D(25,2)];
+const DOUBLES=[20,16,18,12,10,8,14,6,4,2,1,19,17,15,13,11,9,7,5,3,25].map(v=>D(v,2));
+function find(s,k,fin){
+  if(k==1){const d=fin.find(d=>d.p==s);return d?[d]:null}
+  for(const d of ALL) if(d.p<s){const r=find(s-d.p,k-1,fin);if(r)return[d,...r]}
+  return null;
+}
+function checkout(s,n){
+  if(s>180)return null;
+  for(let k=1;k<=n;k++){const r=find(s,k,S.dout?DOUBLES:[...nums.map(v=>D(v,1)),...ALL]);if(r)return r}
+}
+
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,H}))}catch(e){}};
+const snap=()=>{H.push(JSON.stringify(S));if(H.length>300)H.shift()};
+const fresh=p=>({id:p.id,name:p.name,score:0,legs:0,pts:0,n:0,h:{},best:0,s180:0,out:0});
+
+function newMatch(names,start,target,dout){
+  S={id:uid(),at:Date.now(),players:names.map(fresh),start,target,dout,cur:0,first:0,leg:1,darts:[],from:start,over:false,legWon:false,winner:null,msg:'',log:[]};
+  S.players.forEach(p=>p.score=start);
+  H=[];save();render();
+}
+function throwDart(v,m){
+  if(!S||S.over)return;
+  snap();
+  const p=S.players[S.cur], pts=v*m, left=p.score-pts;
+  const bust=left<0||(S.dout&&(left==1||(left==0&&m!=2)));
+  const l=label(v,m);S.darts.push({l,p:pts});p.n++;p.h[l]=(p.h[l]||0)+1;
+  if(bust){
+    p.pts-=S.from-p.score;p.score=S.from;S.over=true;S.bust=true;
+    S.msg=`Bust ! ${p.name} reste à ${S.from}`;
+  }else{
+    p.score=left;p.pts+=pts;
+    if(left==0){
+      p.legs++;S.over=S.legWon=true;
+      if(p.legs>=S.target){S.winner=S.cur;S.msg=`🏆 ${p.name} remporte le match !`}
+      else S.msg=`${p.name} gagne la manche ${S.leg}`;
+    }else if(S.darts.length==3)S.over=true;
+  }
+  if(S.over&&!bust){const t=S.from-p.score;p.best=Math.max(p.best,t);if(t==180)p.s180++;if(S.legWon)p.out=Math.max(p.out,S.from)}
+  if(S.winner!==null)record();
+  if(navigator.vibrate)navigator.vibrate(25);
+  save();render();
+}
+function next(){
+  if(S.winner!==null){newMatch(S.players,S.start,S.target,S.dout);return}
+  snap();
+  const p=S.players[S.cur], n=S.players.length;
+  S.log.unshift(`${p.name} : ${S.darts.map(d=>d.l).join(', ')} (${S.bust?'bust':S.darts.reduce((a,d)=>a+d.p,0)+' points'}, reste ${p.score})`);
+  S.log=S.log.slice(0,30);
+  if(S.legWon){
+    S.first=(S.first+1)%n;S.cur=S.first;S.leg++;S.players.forEach(q=>q.score=S.start);
+  }else S.cur=(S.cur+1)%n;
+  S.darts=[];S.over=S.legWon=S.bust=false;S.msg='';S.from=S.players[S.cur].score;
+  save();render();
+}
+function render(){
+  $('setup').hidden=!!S;$('game').hidden=!S;
+  if(!S)return;
+  $('info').textContent=`Manche ${S.leg}, premier à ${S.target}`;
+  $('board').innerHTML=S.players.map((p,i)=>`<div class="pl ${i==S.cur?'on':''}"><div>${esc(p.name)}<small>Manches : ${p.legs}, moyenne : ${p.n?(p.pts/p.n*3).toFixed(1):'0'}</small></div><b>${p.score}</b></div>`).join('');
+  $('slots').innerHTML=[0,1,2].map(i=>`<span>${S.darts[i]?S.darts[i].l:'·'}</span>`).join('')+`<strong>${S.bust?0:S.darts.reduce((a,d)=>a+d.p,0)}</strong>`;
+  let msg=S.msg;
+  if(!S.over){const c=checkout(S.players[S.cur].score,3-S.darts.length);if(c)msg='Finition : '+c.map(d=>label(d.v,d.m)).join(', ')}
+  $('msg').textContent=msg;
+  $('next').disabled=!S.over;
+  $('next').textContent=S.winner!==null?'Revanche':S.legWon?'Manche suivante':'Joueur suivant';
+  $('miss').disabled=S.over;
+  $('undo').disabled=!H.length;
+  $('log').innerHTML=S.log.map(t=>`<div>${esc(t)}</div>`).join('');
+}
+
+/* Profils et historique : base partagée, repli sur ce téléphone */
+const LK='flechettes-data';
+let sel=[], view=null, sure=null, busy=false;
+let local={profils:{},matchs:{},attente:{}};
+try{local=JSON.parse(localStorage.getItem(LK))||local}catch(e){}
+const keep=()=>{try{localStorage.setItem(LK,JSON.stringify(local))}catch(e){}};
+const all=c=>Object.values(local[c]);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const status=t=>$('sync').textContent=t;
+function put(c,o){local[c][o.id]=o;local.attente[c+'/'+o.id]=o;keep();sync()}
+function drop(c,id){delete local[c][id];local.attente[c+'/'+id]=null;keep();sync()}
+const address=()=>{try{return localStorage.getItem('flechettes-url')||''}catch(e){return ''}};
+async function sync(){
+  const base=address();
+  if(!base){status('Statistiques sur ce téléphone uniquement.');return}
+  if(busy)return;busy=true;
+  try{
+    for(const [k,v] of Object.entries(local.attente)){
+      const r=await fetch(base+'/'+k+'.json',v?{method:'PUT',body:JSON.stringify(v)}:{method:'DELETE'});
+      if(!r.ok)throw 0;
+      if(local.attente[k]===v)delete local.attente[k];
+    }
+    const r=await fetch(base+'.json',{cache:'no-store'});if(!r.ok)throw 0;
+    const d=await r.json()||{}, before=JSON.stringify([local.profils,local.matchs]);
+    local.profils=d.profils||{};local.matchs=d.matchs||{};
+    for(const [k,v] of Object.entries(local.attente)){const [c,id]=k.split('/');if(v)local[c][id]=v;else delete local[c][id]}
+    keep();if(before!==JSON.stringify([local.profils,local.matchs]))lists();
+    status('✓ Synchronisé');
+  }catch(e){status('Pas de synchronisation (hors ligne ou adresse refusée).')}
+  busy=false;
+}
+function connect(){
+  $('url').value=address();
+  $('link').onclick=()=>{
+    const v=$('url').value.trim().replace(/(\.json)?\/*$/,'');
+    if(v&&!/^https:\/\/[^/]+\.(firebaseio\.com|firebasedatabase\.app)\/clubs\/[\w-]{13,}$/.test(v)){status('Adresse invalide : elle finit par /clubs/ puis au moins 13 lettres ou chiffres.');return}
+    try{localStorage.setItem('flechettes-url',v)}catch(e){}
+    sync();
+  };
+  sync();setInterval(sync,20000);
+  addEventListener('online',sync);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+}
+function record(){
+  put('matchs',{id:S.id,at:S.at,start:S.start,winner:S.players[S.winner].id,players:S.players.map(({id,name,legs,pts,n,h,best,s180,out})=>({id,name,legs,pts,n,h,best,s180,out}))});
+}
+const profiles=()=>all('profils').sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+const chip=(p,on,pre='')=>`<button data-id="${esc(String(p.id))}" class="${on?'sel':''}">${pre}${esc(String(p.name))}</button>`;
+function lists(){
+  const ps=profiles();
+  sel=sel.filter(id=>ps.some(p=>p.id===id));
+  $('names').innerHTML=ps.map(p=>{const i=sel.indexOf(p.id);return chip(p,i>=0,i>=0?(i+1)+'. ':'')}).join('')||'<small>Crée un profil pour commencer.</small>';
+  $('go').disabled=!sel.length;
+  $('who').innerHTML=ps.map(p=>chip(p,p.id===view)).join('');
+  $('del').hidden=!ps.some(p=>p.id===view);
+  stats();
+}
+function heat(z){
+  const tot=Object.values(z).reduce((a,b)=>a+b,0), max=Math.max(1,...Object.keys(z).filter(k=>k!='Raté').map(k=>z[k]));
+  let g='<circle r="199" fill="#111"/>', tx='';
+  const add=(k,el,xy)=>{
+    const c=z[k]||0, t=Math.sqrt(c/max), p=tot?c/tot*100:0;
+    g+=`<${el} fill="${c?`hsl(${55-55*t},90%,${68-24*t}%)`:'#3b4540'}" stroke="#111" data-i="${k} : ${c} fois, ${p.toFixed(1).replace('.',',')} %"/>`;
+    if(c&&xy)tx+=`<text class="pc ${t<.75?'d':''}" x="${xy[0]}" y="${xy[1]}">${p<1?'&lt;1':Math.round(p)}%</text>`;
+  };
+  ORDER.forEach((v,i)=>{
+    const a=i*18-9,b=a+18;
+    [[140,170,'D'+v,155],[105,140,''+v,122],[73,105,'T'+v,89],[34,73,''+v]].forEach(([r1,r2,k,r])=>add(k,`path d="M${pt(r2,a)}A${r2} ${r2} 0 0 1 ${pt(r2,b)}L${pt(r1,b)}A${r1} ${r1} 0 0 0 ${pt(r1,a)}Z"`,r&&pt(r,i*18).split(' ')));
+    const [x,y]=pt(185,i*18).split(' ');
+    tx+=`<text x="${x}" y="${y}">${v}</text>`;
+  });
+  add('25','circle r="34"',[0,-25]);
+  add('Bull','circle r="17"',[0,0]);
+  return g+tx;
+}
+$('detail').onclick=e=>{const t=e.target.closest('[data-i]');if(t)$('zinfo').textContent=t.dataset.i};
+function stats(){
+  const ms=all('matchs').filter(m=>m.players.some(p=>p.id===view)).sort((a,b)=>b.at-a.at);
+  const mine=ms.map(m=>m.players.find(p=>p.id===view));
+  const sum=k=>mine.reduce((a,p)=>a+(+p[k]||0),0), max=k=>Math.max(0,...mine.map(p=>+p[k]||0));
+  const zones={};mine.forEach(p=>Object.entries(p.h||{}).forEach(([z,c])=>zones[z]=(zones[z]||0)+(+c||0)));
+  const top=Object.entries(zones).filter(e=>e[0]!='Raté').sort((a,b)=>b[1]-a[1]).slice(0,3), tot=Object.values(zones).reduce((a,b)=>a+b,0), pc=c=>tot?(c/tot*100).toFixed(1).replace('.',','):0;
+  const duels=ms.filter(m=>m.players.length>1), wins=duels.filter(m=>m.winner===view).length;
+  $('detail').innerHTML=ms.length?`<div class="stats">${[['Matchs joués',ms.length],['Victoires',duels.length?wins+' ('+Math.round(wins/duels.length*100)+' %)':0],['Moyenne sur 3 fléchettes',sum('n')?(sum('pts')/sum('n')*3).toFixed(1):0],['Meilleure volée',max('best')],['Volées à 180',sum('s180')],['Meilleure finition',max('out')]].map(([t,v])=>`<div><small>${t}</small><b>${v}</b></div>`).join('')}</div>
+  <h3>Zones les plus touchées</h3><svg viewBox="-200 -200 400 400" role="img" aria-label="Carte des zones touchées">${heat(zones)}</svg><div id="zinfo">Touche une zone pour le détail</div><p><small>Gris : jamais touchée. Du jaune au rouge : de plus en plus souvent.<br>Top 3 : ${top.map(([z,c])=>esc(z)+' ('+pc(c)+' %)').join(', ')}<br>Fléchettes ratées : ${pc(zones['Raté']||0)} %, sur ${tot} lancées.</small></p>
+  <h3>Historique des matchs</h3>${ms.slice(0,50).map(m=>`<div class="m"><small>${new Date(+m.at).toLocaleDateString('fr-FR')}, ${+m.start}</small><br>${m.players.map(p=>(p.id===m.winner?'🏆 ':'')+esc(String(p.name))+' : '+(+p.legs||0)).join(', ')}</div>`).join('')}`:'<p>Aucun match terminé pour ce profil.</p>';
+}
+$('names').onclick=e=>{
+  const b=e.target.closest('[data-id]');if(!b)return;
+  const i=sel.indexOf(b.dataset.id);
+  if(i>=0)sel.splice(i,1);else if(sel.length<8)sel.push(b.dataset.id);
+  lists();
+};
+$('add').onclick=()=>{
+  const name=$('newname').value.trim();if(!name)return;
+  let p=profiles().find(p=>String(p.name).toLowerCase()==name.toLowerCase());
+  if(!p){p={id:uid(),name};put('profils',p)}
+  if(!sel.includes(p.id)&&sel.length<8)sel.push(p.id);
+  $('newname').value='';lists();
+};
+$('go').onclick=()=>newMatch(sel.map(id=>profiles().find(p=>p.id===id)),+$('start').value,+$('target').value,$('out').value=='1');
+const unsure=()=>{sure=null;$('del').textContent='Supprimer ce profil'};
+$('showstats').onclick=()=>{view=view||sel[0]||(profiles()[0]||{}).id;unsure();$('setup').hidden=true;$('stats').hidden=false;lists()};
+$('back').onclick=()=>{$('stats').hidden=true;$('setup').hidden=false;lists()};
+$('who').onclick=e=>{const b=e.target.closest('[data-id]');if(b){view=b.dataset.id;unsure();lists()}};
+$('del').onclick=()=>{
+  if(sure!==view){sure=view;$('del').textContent='Confirmer la suppression';return}
+  drop('profils',view);view=null;unsure();lists();
+};
+$('target-svg').onclick=e=>{
+  const t=e.target.closest('[data-v]');if(!t||S.over)return;
+  t.classList.add('hit');setTimeout(()=>t.classList.remove('hit'),220);
+  throwDart(+t.dataset.v,+t.dataset.m);
+};
+$('miss').onclick=()=>throwDart(0,0);
+$('next').onclick=next;
+$('undo').onclick=()=>{if(H.length){const won=S.winner!==null;S=JSON.parse(H.pop());if(won&&S.winner===null)drop('matchs',S.id);save();render()}};
+let armed;
+$('quit').onclick=()=>{
+  const b=$('quit');
+  if(!armed){b.textContent='Confirmer l’abandon';armed=setTimeout(()=>{armed=0;b.textContent='Nouveau match'},3000);return}
+  clearTimeout(armed);armed=0;b.textContent='Nouveau match';
+  sel=S.players.map(p=>p.id);S=null;H=[];save();render();lists();
+};
+
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.S){S=d.S;H=d.H||[]}}catch(e){}
+render();lists();connect();
+</script>
+</body>
+</html>
