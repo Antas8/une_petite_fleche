@@ -2,66 +2,78 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Fléchettes, score de match</title>
+<title>Une Petite Flèche ?</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#16211d">
+<meta name="theme-color" content="#0d1a14">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#eef1ec;--fg:#14201a;--panel:#fff;--mute:#5c6b62;--acc:#0a7a45;--accfg:#fff;--line:#cfd8d1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16211d;--fg:#eef3ee;--panel:#213029;--mute:#9db0a5;--acc:#3ccf83;--accfg:#08150e;--line:#33473d}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#16211d;--fg:#eef3ee;--panel:#213029;--mute:#9db0a5;--acc:#3ccf83;--accfg:#08150e;--line:#33473d}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@font-face{font-family:Titre;src:url(titre.woff2);font-display:swap}
+@font-face{font-family:Barlow;font-weight:500;src:url(b500.woff2);font-display:swap}
+@font-face{font-family:Barlow;font-weight:700;src:url(b700.woff2);font-display:swap}
+:root{color-scheme:dark;--bg:#0d1a14;--fg:#f4ead3;--panel:#173026;--mute:#9fb5a6;--acc:#e5b454;--line:#2f4c3d;--red:#cf3a31;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{background:var(--bg);scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font:500 18px/1.3 "Barlow Semi Condensed",system-ui,sans-serif;touch-action:manipulation}
-main{max-width:480px;margin:auto;padding:10px}
-h1{margin:12px 0 18px;font-size:34px}
-input,select,button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#1f3f2f,var(--bg) 70%);color:var(--fg);font:500 18px/1.3 Barlow,system-ui,sans-serif;touch-action:manipulation}
+main{max-width:480px;margin:auto;padding:12px}
+.hero{position:relative;overflow:hidden;text-align:center;padding:30px 0 40px}
+.hero::before{content:"";position:absolute;left:50%;top:-196px;width:360px;height:360px;margin-left:-180px;border-radius:50%;background:repeating-conic-gradient(from -9deg,var(--red) 0 18deg,#1f8a55 0 36deg);-webkit-mask:radial-gradient(closest-side,#0000 80%,#000 81% 90%,#0000 91%);mask:radial-gradient(closest-side,#0000 80%,#000 81% 90%,#0000 91%)}
+h1{position:relative;margin:0;font:400 44px/1.1 Titre,serif;text-shadow:0 3px 0 var(--red)}
+h2,h3{margin:14px 0 8px;font-size:22px;color:var(--acc)}
+input,select,button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
 button{cursor:pointer;font-weight:700}
-button:disabled{opacity:.4}
-.go{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.35}
+.go,.chips .sel{background:linear-gradient(#f2c96b,#d49a34);color:#1c1406;border-color:transparent}
+#go{font-size:22px;padding:15px}
 .row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
 .row>input,.row>select{flex:1;min-width:0}
-.bar{justify-content:space-between;color:var(--mute)}
-.pl{display:flex;align-items:center;gap:10px;background:var(--panel);border:2px solid transparent;border-radius:10px;padding:2px 12px;margin-bottom:5px}
-.pl.on{border-color:var(--acc)}
-.pl div{flex:1;min-width:0;overflow-wrap:anywhere}
-.pl small{display:block;color:var(--mute);font-size:14px}
-.pl b{font-size:40px;font-variant-numeric:tabular-nums}
-#slots span{flex:1;text-align:center;border:1px dashed var(--line);border-radius:8px;padding:6px}
-#slots strong{min-width:52px;text-align:right;font-size:26px}
+label,small,.bar{color:var(--mute)}
+.bar{justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips button{border-radius:99px}
+.pl{display:flex;align-items:center;gap:10px;background:var(--panel);border-left:6px solid transparent;border-radius:14px;padding:2px 14px;margin-bottom:6px}
+.pl.on{border-left-color:var(--acc);background:#21452f;box-shadow:0 0 18px #e5b45433}
+.pl div{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700}
+.pl small{display:block;font-weight:500;font-size:14px}
+.pl b{font-size:44px;font-variant-numeric:tabular-nums}
+.pl.on b,#slots strong,.stats b{color:var(--acc)}
+#slots span{flex:1;text-align:center;background:#0a140f;border:1px solid var(--line);border-radius:10px;padding:7px}
+#slots strong{min-width:56px;text-align:right;font-size:30px}
 #msg{min-height:26px;text-align:center;color:var(--acc);font-weight:700}
-svg{display:block;width:100%;user-select:none;-webkit-tap-highlight-color:transparent}
-[data-v]{cursor:pointer;stroke:#aab0ad;stroke-width:1}
+svg{display:block;width:100%;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+[data-v]{cursor:pointer;stroke:#c9c4b0;stroke-width:1}
 .hit{filter:brightness(1.8) saturate(1.4)}
 text{fill:#fff;font-weight:700;font-size:20px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.pc{font-size:12px}
+.pc.d{fill:#111}
+#zinfo{text-align:center;font-weight:700}
 #actions{position:sticky;bottom:env(safe-area-inset-bottom,0px);background:var(--bg);padding:8px 0;margin:0}
 #actions button{flex:1;padding:14px 6px}
 #actions #next{flex:2}
 #log div{border-top:1px solid var(--line);padding:6px 0;color:var(--mute)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.chips .sel{background:var(--acc);border-color:var(--acc);color:var(--accfg)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.stats div,.m{background:var(--panel);border-radius:10px;padding:8px 12px}
-.stats b{display:block;font-size:30px}
-.pc{font-size:12px}
-.pc.d{fill:#111}
-#zinfo{text-align:center;font-weight:700}
+.stats div,.m{background:var(--panel);border-radius:12px;padding:8px 12px}
+.stats b{display:block;font-size:32px}
 .m{margin-bottom:6px}
-small{color:var(--mute)}
+#shout{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;font:400 76px/1.1 Titre,serif;text-align:center;color:var(--acc);text-shadow:0 4px 0 var(--red),0 0 40px #000}
+#shout.show{animation:pop 1.5s ease-out forwards}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}15%,75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.15)}}
 </style>
 </head>
 <body>
 <main>
 <section id="setup">
-  <h1>Qui joue ?</h1>
+  <header class="hero"><h1>Une Petite<br>Flèche&nbsp;?</h1></header>
+  <h2>Qui joue&nbsp;?</h2>
   <div class="chips" id="names"></div>
   <div class="row"><input id="newname" maxlength="20" placeholder="Prénom" aria-label="Prénom du nouveau profil"><button id="add">Créer le profil</button></div>
   <div class="row"><label for="start">Score de départ</label><select id="start"><option>301</option><option selected>501</option><option>701</option></select></div>
   <div class="row"><label for="target">Manches gagnantes</label><select id="target"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></div>
   <div class="row"><label for="out">Fin de manche</label><select id="out"><option value="1">Double obligatoire</option><option value="0">Fin libre</option></select></div>
+  <div class="row"><label for="voice">Annonces</label><select id="voice"><option value="en">En anglais, façon arbitre</option><option value="fr">En français</option><option value="off">Sans son</option></select></div>
   <div class="row"><button id="go" class="go" style="flex:1">Commencer le match</button></div>
   <div class="row"><button id="showstats" style="flex:1">Statistiques et historique</button></div>
   <div class="row"><input id="url" placeholder="Adresse de synchronisation" aria-label="Adresse de synchronisation"><button id="link">Synchroniser</button></div>
@@ -83,6 +95,7 @@ small{color:var(--mute)}
   <div id="log"></div>
 </section>
 </main>
+<div id="shout" aria-hidden="true"></div>
 <script>
 const $=id=>document.getElementById(id), KEY='flechettes-v2';
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -124,10 +137,35 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,H}))}catch(e){}};
 const snap=()=>{H.push(JSON.stringify(S));if(H.length>300)H.shift()};
 const fresh=p=>({id:p.id,name:p.name,score:0,legs:0,pts:0,n:0,h:{},best:0,s180:0,out:0});
 
+/* Annonces vocales */
+const voice=()=>{try{return localStorage.getItem('flechettes-voix')||'en'}catch(e){return 'en'}};
+const fr=()=>voice()=='fr';
+function say(t,big){
+  if(voice()=='off'||!window.speechSynthesis)return;
+  const u=new SpeechSynthesisUtterance(t), lang=fr()?'fr-FR':'en-GB';
+  u.lang=lang;
+  const v=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-')==lang);if(v)u.voice=v;
+  u.rate=big?.75:.95;u.pitch=big?1.2:1;
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+const max180=()=>fr()?'Cent quatre-vingts !':'One hundred and eighty!';
+function shout(t){const e=$('shout');e.textContent=t;e.classList.remove('show');void e.offsetWidth;e.classList.add('show')}
+function announce(p,bust){
+  const t=bust?0:S.from-p.score;
+  if(S.winner!==null)say(fr()?`Victoire de ${p.name} !`:`Game shot, and the match! ${p.name}!`,true);
+  else if(S.legWon)say(fr()?`Manche pour ${p.name} !`:`Game shot, and the leg! ${p.name}!`,true);
+  else if(!t)say(fr()?'Aucun point':'No score');
+  else say(t==180?max180():t+' !',t>=100);
+  shout(S.legWon?'Game shot !':bust?'Bust !':t);
+}
+function need(){const p=S.players[S.cur];if(checkout(p.score,3))say(fr()?`${p.name}, il te reste ${p.score}`:`${p.name}, you require ${p.score}`)}
+$('voice').value=voice();
+$('voice').onchange=e=>{try{localStorage.setItem('flechettes-voix',e.target.value)}catch(x){}say(max180(),true)};
+if(window.speechSynthesis)speechSynthesis.getVoices();
 function newMatch(names,start,target,dout){
   S={id:uid(),at:Date.now(),players:names.map(fresh),start,target,dout,cur:0,first:0,leg:1,darts:[],from:start,over:false,legWon:false,winner:null,msg:'',log:[]};
   S.players.forEach(p=>p.score=start);
-  H=[];save();render();
+  H=[];save();render();say(fr()?"C'est parti !":"Game on!");
 }
 function throwDart(v,m){
   if(!S||S.over)return;
@@ -150,6 +188,7 @@ function throwDart(v,m){
   if(S.winner!==null)record();
   if(navigator.vibrate)navigator.vibrate(25);
   save();render();
+  if(S.over)announce(p,bust);
 }
 function next(){
   if(S.winner!==null){newMatch(S.players,S.start,S.target,S.dout);return}
@@ -161,7 +200,7 @@ function next(){
     S.first=(S.first+1)%n;S.cur=S.first;S.leg++;S.players.forEach(q=>q.score=S.start);
   }else S.cur=(S.cur+1)%n;
   S.darts=[];S.over=S.legWon=S.bust=false;S.msg='';S.from=S.players[S.cur].score;
-  save();render();
+  save();render();need();
 }
 function render(){
   $('setup').hidden=!!S;$('game').hidden=!S;

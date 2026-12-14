@@ -1,5 +1,5 @@
-const C='flechettes-1';
-const F=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='flechettes-2';
+const F=["./", "b500.woff2", "b700.woff2", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest", "titre.woff2"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('fetch',e=>{
   if(e.request.method!='GET'||new URL(e.request.url).origin!=location.origin)return;
