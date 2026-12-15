@@ -83,6 +83,7 @@ h2,h3{border-left:5px solid #d0202e;padding-left:10px}
 .card{text-align:center;background:var(--panel);border-radius:14px;padding:8px;margin-bottom:8px}
 #cur{display:block;font:italic 700 34px 'Exo 2',sans-serif}
 .chips .cur{outline:3px solid var(--fg)}
+.tgt{filter:brightness(1.9) saturate(1.3)}
 </style>
 </head>
 <body>
@@ -94,6 +95,7 @@ h2,h3{border-left:5px solid #d0202e;padding-left:10px}
   <h2>Qui joue&nbsp;?</h2>
   <div class="chips" id="names"></div>
   <div class="row"><input id="newname" maxlength="20" placeholder="Prénom" aria-label="Prénom du nouveau profil"><button id="add">Créer le profil</button></div>
+  <div class="row"><label for="mode">Mode</label><select id="mode"><option value="x01">301, 501, 701</option><option value="clock">Tour de l’horloge</option><option value="cricket">Cricket</option></select></div>
   <div class="row"><label for="start">Score de départ</label><select id="start"><option>301</option><option selected>501</option><option>701</option></select></div>
   <div class="row"><label for="target">Manches gagnantes</label><select id="target"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></div>
   <div class="row"><label for="out">Fin de manche</label><select id="out"><option value="1">Double obligatoire</option><option value="0">Fin libre</option></select></div>
@@ -173,7 +175,7 @@ const fresh=p=>({id:p.id,name:p.name,score:0,legs:0,pts:0,n:0,h:{},best:0,s180:0
 /* Annonces : voix enregistrée, sinon synthèse */
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 let clips={}, pack={};
-const voice=()=>get('flechettes-voix')||(Object.keys(pack).length?'moi':'en');
+const voice=()=>get('flechettes-voix')||(Object.keys(pack).length||Object.keys(clips).length?'moi':'en');
 const lang=()=>['fr','en'].includes(voice())?voice():get('flechettes-langue')||'en';
 const fr=()=>lang()=='fr';
 function setVoice(v){try{localStorage.setItem('flechettes-voix',v);if(v=='fr'||v=='en')localStorage.setItem('flechettes-langue',v)}catch(e){}$('voice').value=v}
@@ -206,7 +208,7 @@ function speak(keys,text,big){
   }
   say(text,big);
 }
-const nameKey=n=>'nom:'+String(n).toLowerCase();
+const nameKey=n=>'nom:'+String(n).toLowerCase().replace(/[.$#\[\]\/]/g,'');
 const max180=()=>fr()?'Cent quatre-vingts !':'One hundred and eighty!';
 function shout(t){const e=$('shout');e.textContent=t;e.classList.remove('show');void e.offsetWidth;e.classList.add('show')}
 function announce(p,bust){
@@ -217,7 +219,7 @@ function announce(p,bust){
   else speak([''+t],t==180?max180():t?t+' !':none,t>=100);
   shout(S.legWon?'Game shot !':bust?'Bust !':t);
 }
-function need(){const p=S.players[S.cur];if(checkout(p.score,3))speak(['?'+nameKey(p.name),'require',''+p.score],fr()?`${p.name}, il te reste ${p.score}`:`${p.name}, you require ${p.score}`)}
+function need(){if(S.mode&&S.mode!='x01')return;const p=S.players[S.cur];if(checkout(p.score,3))speak(['?'+nameKey(p.name),'require',''+p.score],fr()?`${p.name}, il te reste ${p.score}`:`${p.name}, you require ${p.score}`)}
 
 /* Studio d'enregistrement */
 const idb=new Promise((ok,ko)=>{const r=indexedDB.open('flechettes-voix',1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onsuccess=()=>ok(r.result);r.onerror=ko});
@@ -228,6 +230,36 @@ const V=[0,25,50];for(let i=1;i<=20;i++)V.push(i,2*i,3*i);
 const SCORES=[...new Set(V.flatMap(a=>V.flatMap(b=>V.map(c=>a+b+c))))].sort((a,b)=>a-b);
 const COMMON=[180,140,100,60,45,41,26,0,85,81,83,95,121,123,125,135,57,55,43,30,22];
 const PHRASES=[['game_on','Game on !'],['bust','Bust'],['leg','Game shot, and the leg'],['match','Game shot, and the match'],['require','Il te reste…']];
+/* Annonces partagées via la base : annonces/<clé> et annoncesv/<clé> (date) */
+const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+let cv=jget('flechettes-cv',{}), pend=jget('flechettes-cp',{}), cbusy=false;
+const keepC=()=>{try{localStorage.setItem('flechettes-cv',JSON.stringify(cv));localStorage.setItem('flechettes-cp',JSON.stringify(pend))}catch(e){}};
+async function syncClips(){
+  const base=address();if(!base||cbusy)return;cbusy=true;
+  const u=k=>base+'/annonces/'+encodeURIComponent(k)+'.json',w=k=>base+'/annoncesv/'+encodeURIComponent(k)+'.json';
+  const flush=async()=>{
+    for(const [k,op] of Object.entries(pend)){
+      if(op&&clips[k]){
+        if(!(await fetch(u(k),{method:'PUT',body:JSON.stringify(clips[k])})).ok)throw 0;
+        const t=Date.now();await fetch(w(k),{method:'PUT',body:''+t});cv[k]=t;
+      }else{await fetch(u(k),{method:'DELETE'});await fetch(w(k),{method:'DELETE'});delete cv[k]}
+      delete pend[k];keepC();
+    }
+  };
+  try{
+    await flush();
+    const r=await fetch(base+'/annoncesv.json',{cache:'no-store'});if(!r.ok)throw 0;
+    const rv=await r.json()||{};
+    for(const [k,t] of Object.entries(rv))if((cv[k]||0)<t){
+      const d=await(await fetch(u(k))).json();
+      if(typeof d=='string'&&d.startsWith('data:audio/')){clips[k]=d;store(k,d);cv[k]=t}
+    }
+    for(const k of Object.keys(clips))if(!(k in rv)&&!(k in pend))pend[k]=1;
+    await flush();keepC();
+    $('voice').value=voice();if(!$('studio').hidden)studio();
+  }catch(e){}
+  cbusy=false;
+}
 let group=0, key='game_on', rec=null;
 const items=()=>group==0?[...PHRASES,...profiles().map(p=>[nameKey(p.name),String(p.name)])]:(group==1?COMMON:SCORES).map(n=>[''+n,''+n]);
 function studio(msg){
@@ -262,7 +294,7 @@ $('rec').onclick=async()=>{
     r.onstop=async()=>{
       stream.getTracks().forEach(t=>t.stop());rec=null;$('rec').textContent='● Enregistrer';
       try{
-        clips[k]=await toWav(new Blob(parts,{type:r.mimeType}));store(k,clips[k]);setVoice('moi');
+        clips[k]=await toWav(new Blob(parts,{type:r.mimeType}));store(k,clips[k]);pend[k]=1;keepC();syncClips();setVoice('moi');
         const L=items(),i=L.findIndex(x=>x[0]===k),todo=L.slice(i+1).find(x=>!clip(x[0]));
         if(todo)key=todo[0];studio();
       }catch(e){studio('Son trop faible ou trop court, recommence.')}
@@ -274,7 +306,7 @@ $('rec').onclick=async()=>{
 $('items').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||rec)return;key=b.dataset.k;studio();if(clip(key))play([clip(key)])};
 $('groups').onclick=e=>{const b=e.target.closest('[data-g]');if(!b||rec)return;group=+b.dataset.g;key=items()[0][0];studio()};
 $('listen').onclick=()=>{if(clip(key)&&!rec)play([clip(key)])};
-$('erase').onclick=()=>{if(rec)return;delete clips[key];store(key,null);studio()};
+$('erase').onclick=()=>{if(rec)return;delete clips[key];store(key,null);pend[key]=0;keepC();syncClips();studio()};
 $('openstudio').onclick=()=>{$('setup').hidden=true;$('studio').hidden=false;studio()};
 $('sback').onclick=()=>{if(rec)rec.stop();hush();$('studio').hidden=true;$('setup').hidden=false};
 $('export').onclick=()=>{
@@ -285,9 +317,43 @@ $('export').onclick=()=>{
 $('voice').value=voice();
 $('voice').onchange=e=>{setVoice(e.target.value);speak(['180'],max180(),true)};
 if(window.speechSynthesis)speechSynthesis.getVoices();
+/* Modes : tour de l'horloge et cricket */
+let MODE='x01';
+const CR=[20,19,18,17,16,15,25];
+function initMode(p){if(S.mode=='clock')p.t=1;if(S.mode=='cricket'){p.m={15:0,16:0,17:0,18:0,19:0,20:0,25:0};p.cp=0}}
+const big=p=>S.mode=='clock'?(p.t>20?'Bull':p.t):S.mode=='cricket'?p.cp:p.score;
+const info=p=>S.mode=='clock'?'numéros validés : '+Math.min(p.t-1,20):S.mode=='cricket'?'<br>'+CR.map(n=>(n==25?'B':n)+':'+'·/×✓'[p.m[n]]).join(' '):'moyenne : '+(p.n?(p.pts/p.n*3).toFixed(1):'0');
+function modeDart(p,v,m,l){
+  const last=S.darts[S.darts.length-1];let won;
+  if(S.mode=='clock'){
+    if(m&&v==(p.t>20?25:p.t)){p.t++;last.p=1}else last.p=0;
+    won=p.t>21;
+  }else{
+    last.p=0;
+    if(m&&p.m[v]!==undefined){
+      const extra=Math.max(0,p.m[v]+m-3);
+      p.m[v]=Math.min(3,p.m[v]+m);
+      if(extra&&S.players.some(q=>q!==p&&q.m[v]<3)){p.cp+=extra*v;last.p=extra*v}
+    }
+    won=Object.values(p.m).every(x=>x>=3)&&S.players.every(q=>q.cp<=p.cp);
+  }
+  if(won||S.darts.length==3)S.over=true;
+  if(won){
+    p.legs++;S.legWon=true;
+    if(p.legs>=S.target){S.winner=S.cur;S.msg=`🏆 ${p.name} remporte le match !`}else S.msg=`${p.name} gagne la manche ${S.leg}`;
+  }
+  if(S.winner!==null)record();
+  if(navigator.vibrate)navigator.vibrate(25);
+  save();render();
+  const n='?'+nameKey(p.name);
+  if(S.winner!==null)speak(['match',n],fr()?`Victoire de ${p.name} !`:`Game shot, and the match! ${p.name}!`,true);
+  else if(S.legWon)speak(['leg',n],fr()?`Manche pour ${p.name} !`:`Game shot, and the leg! ${p.name}!`,true);
+  if(S.legWon)shout('Game shot !');
+}
+$('mode').onchange=()=>{MODE=$('mode').value;[$('start'),$('out')].forEach(e=>e.parentElement.hidden=MODE!='x01')};
 function newMatch(names,start,target,dout){
-  S={id:uid(),at:Date.now(),players:names.map(fresh),start,target,dout,cur:0,first:0,leg:1,darts:[],from:start,over:false,legWon:false,winner:null,msg:'',log:[]};
-  S.players.forEach(p=>p.score=start);
+  S={id:uid(),at:Date.now(),mode:MODE,players:names.map(fresh),start,target,dout,cur:0,first:0,leg:1,darts:[],from:start,over:false,legWon:false,winner:null,msg:'',log:[]};
+  S.players.forEach(p=>{p.score=start;initMode(p)});
   H=[];save();render();speak(['game_on'],fr()?"C'est parti !":"Game on!");
 }
 function throwDart(v,m){
@@ -296,6 +362,7 @@ function throwDart(v,m){
   const p=S.players[S.cur], pts=v*m, left=p.score-pts;
   const bust=left<0||(S.dout&&(left==1||(left==0&&m!=2)));
   const l=label(v,m);S.darts.push({l,p:pts});p.n++;p.h[l]=(p.h[l]||0)+1;
+  if(S.mode&&S.mode!='x01'){modeDart(p,v,m,l);return}
   if(bust){
     p.pts-=S.from-p.score;p.score=S.from;S.over=true;S.bust=true;
     S.msg=`Bust ! ${p.name} reste à ${S.from}`;
@@ -314,13 +381,13 @@ function throwDart(v,m){
   if(S.over)announce(p,bust);
 }
 function next(){
-  if(S.winner!==null){newMatch(S.players,S.start,S.target,S.dout);return}
+  if(S.winner!==null){MODE=S.mode||'x01';newMatch(S.players,S.start,S.target,S.dout);return}
   snap();
   const p=S.players[S.cur], n=S.players.length;
-  S.log.unshift(`${p.name} : ${S.darts.map(d=>d.l).join(', ')} (${S.bust?'bust':S.darts.reduce((a,d)=>a+d.p,0)+' points'}, reste ${p.score})`);
+  S.log.unshift(`${p.name} : ${S.darts.map(d=>d.l).join(', ')}${S.mode&&S.mode!='x01'?'':` (${S.bust?'bust':S.darts.reduce((a,d)=>a+d.p,0)+' points'}, reste ${p.score})`}`);
   S.log=S.log.slice(0,30);
   if(S.legWon){
-    S.first=(S.first+1)%n;S.cur=S.first;S.leg++;S.players.forEach(q=>q.score=S.start);
+    S.first=(S.first+1)%n;S.cur=S.first;S.leg++;S.players.forEach(q=>{q.score=S.start;initMode(q)});
   }else S.cur=(S.cur+1)%n;
   S.darts=[];S.over=S.legWon=S.bust=false;S.msg='';S.from=S.players[S.cur].score;
   save();render();need();
@@ -328,11 +395,14 @@ function next(){
 function render(){
   $('setup').hidden=!!S;$('game').hidden=!S;
   if(!S)return;
-  $('info').textContent=`Manche ${S.leg}, premier à ${S.target}`;
-  $('board').innerHTML=S.players.map((p,i)=>`<div class="pl ${i==S.cur?'on':''}"><div>${esc(p.name)}<small>Manches : ${p.legs}, moyenne : ${p.n?(p.pts/p.n*3).toFixed(1):'0'}</small></div><b>${p.score}</b></div>`).join('');
+  $('info').textContent=`${{clock:'Tour de l’horloge, manche',cricket:'Cricket, manche'}[S.mode]||'Manche'} ${S.leg}, premier à ${S.target}`;
+  document.querySelectorAll('#target-svg .tgt').forEach(e=>e.classList.remove('tgt'));
+  if(S.mode=='clock'){const t=S.players[S.cur].t;document.querySelectorAll(`#target-svg [data-v="${t>20?25:t}"]`).forEach(e=>e.classList.add('tgt'))}
+  $('board').innerHTML=S.players.map((p,i)=>`<div class="pl ${i==S.cur?'on':''}"><div>${esc(p.name)}<small>Manches : ${p.legs}, ${info(p)}</small></div><b>${big(p)}</b></div>`).join('');
   $('slots').innerHTML=[0,1,2].map(i=>`<span>${S.darts[i]?S.darts[i].l:'·'}</span>`).join('')+`<strong>${S.bust?0:S.darts.reduce((a,d)=>a+d.p,0)}</strong>`;
   let msg=S.msg;
-  if(!S.over){const c=checkout(S.players[S.cur].score,3-S.darts.length);if(c)msg='Finition : '+c.map(d=>label(d.v,d.m)).join(', ')}
+  if(!S.over&&S.mode=='clock')msg='Vise le '+(S.players[S.cur].t>20?'Bull':S.players[S.cur].t);
+  else if(!S.over&&(!S.mode||S.mode=='x01')){const c=checkout(S.players[S.cur].score,3-S.darts.length);if(c)msg='Finition : '+c.map(d=>label(d.v,d.m)).join(', ')}
   $('msg').textContent=msg;
   $('next').disabled=!S.over;
   $('next').textContent=S.winner!==null?'Revanche':S.legWon?'Manche suivante':'Joueur suivant';
@@ -368,7 +438,7 @@ async function sync(){
     local.profils=d.profils||{};local.matchs=d.matchs||{};
     for(const [k,v] of Object.entries(local.attente)){const [c,id]=k.split('/');if(v)local[c][id]=v;else delete local[c][id]}
     keep();if(before!==JSON.stringify([local.profils,local.matchs]))lists();
-    status('✓ Synchronisé');
+    status('✓ Synchronisé');syncClips();
   }catch(e){status('Pas de synchronisation (hors ligne ou adresse refusée).')}
   busy=false;
 }
@@ -386,7 +456,7 @@ function connect(){
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 }
 function record(){
-  put('matchs',{id:S.id,at:S.at,start:S.start,winner:S.players[S.winner].id,players:S.players.map(({id,name,legs,pts,n,h,best,s180,out})=>({id,name,legs,pts,n,h,best,s180,out}))});
+  put('matchs',{id:S.id,at:S.at,mode:S.mode||'x01',start:S.start,winner:S.players[S.winner].id,players:S.players.map(({id,name,legs,pts,n,h,best,s180,out})=>({id,name,legs,pts,n,h,best,s180,out}))});
 }
 const profiles=()=>all('profils').sort((a,b)=>String(a.name).localeCompare(String(b.name)));
 const chip=(p,on,pre='')=>`<button data-id="${esc(String(p.id))}" class="${on?'sel':''}">${pre}${esc(String(p.name))}</button>`;
@@ -427,7 +497,7 @@ function stats(){
   const duels=ms.filter(m=>m.players.length>1), wins=duels.filter(m=>m.winner===view).length;
   $('detail').innerHTML=ms.length?`<div class="stats">${[['Matchs joués',ms.length],['Victoires',duels.length?wins+' ('+Math.round(wins/duels.length*100)+' %)':0],['Moyenne sur 3 fléchettes',sum('n')?(sum('pts')/sum('n')*3).toFixed(1):0],['Meilleure volée',max('best')],['Volées à 180',sum('s180')],['Meilleure finition',max('out')]].map(([t,v])=>`<div><small>${t}</small><b>${v}</b></div>`).join('')}</div>
   <h3>Zones les plus touchées</h3><svg viewBox="-200 -200 400 400" role="img" aria-label="Carte des zones touchées">${heat(zones)}</svg><div id="zinfo">Touche une zone pour le détail</div><p><small>Gris : jamais touchée. Du jaune au rouge : de plus en plus souvent.<br>Top 3 : ${top.map(([z,c])=>esc(z)+' ('+pc(c)+' %)').join(', ')}<br>Fléchettes ratées : ${pc(zones['Raté']||0)} %, sur ${tot} lancées.</small></p>
-  <h3>Historique des matchs</h3>${ms.slice(0,50).map(m=>`<div class="m"><small>${new Date(+m.at).toLocaleDateString('fr-FR')}, ${+m.start}</small><br>${m.players.map(p=>(p.id===m.winner?'🏆 ':'')+esc(String(p.name))+' : '+(+p.legs||0)).join(', ')}</div>`).join('')}`:'<p>Aucun match terminé pour ce profil.</p>';
+  <h3>Historique des matchs</h3>${ms.slice(0,50).map(m=>`<div class="m"><small>${new Date(+m.at).toLocaleDateString('fr-FR')}, ${{clock:'Tour de l’horloge',cricket:'Cricket'}[m.mode]||+m.start}</small><br>${m.players.map(p=>(p.id===m.winner?'🏆 ':'')+esc(String(p.name))+' : '+(+p.legs||0)).join(', ')}</div>`).join('')}`:'<p>Aucun match terminé pour ce profil.</p>';
 }
 $('names').onclick=e=>{
   const b=e.target.closest('[data-id]');if(!b)return;
