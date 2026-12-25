@@ -179,19 +179,16 @@ const voice=()=>get('flechettes-voix')||(Object.keys(pack).length||Object.keys(c
 const lang=()=>['fr','en'].includes(voice())?voice():get('flechettes-langue')||'en';
 const fr=()=>lang()=='fr';
 function setVoice(v){try{localStorage.setItem('flechettes-voix',v);if(v=='fr'||v=='en')localStorage.setItem('flechettes-langue',v)}catch(e){}$('voice').value=v}
-let ctx, playing=[], turn=0;
-const ac=()=>ctx||(ctx=new (window.AudioContext||window.webkitAudioContext)());
-addEventListener('click',()=>ac().resume(),true);
-function hush(){turn++;playing.forEach(x=>x.stop());playing=[];if(window.speechSynthesis)speechSynthesis.cancel()}
-async function play(list){
-  hush();const id=turn,c=ac();let at=c.currentTime+.05;
-  for(const url of list){
-    const buf=await c.decodeAudioData(await(await fetch(url)).arrayBuffer());
-    if(id!==turn)return;
-    const src=c.createBufferSource();src.buffer=buf;src.connect(c.destination);
-    at=Math.max(at,c.currentTime);src.start(at);at+=buf.duration+.05;playing.push(src);
-  }
-}
+const player=new Audio();let queue=[];
+const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}};
+session('playback');
+const warn=m=>{if(!$('studio').hidden)$('hint').textContent=m};
+function nextClip(){const u=queue.shift();if(!u)return;player.src=u;player.play().catch(e=>warn('Lecture impossible : '+(e&&e.name||e)))}
+player.onended=nextClip;
+player.onerror=()=>warn('Fichier audio illisible : refais cet enregistrement.');
+function hush(){queue=[];player.pause();if(window.speechSynthesis)speechSynthesis.cancel()}
+function play(list){hush();queue=[...list];nextClip()}
+const dec=b=>new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100).decodeAudioData(b);
 const clip=k=>clips[k]||pack[k];
 function say(t,big){
   hush();if(!window.speechSynthesis)return;
@@ -271,7 +268,7 @@ function studio(msg){
   [...$('groups').children].forEach((b,i)=>b.className=i==group?'sel':'');
 }
 async function toWav(blob){
-  const b=await ac().decodeAudioData(await blob.arrayBuffer()),d=b.getChannelData(0),R=16000,sr=b.sampleRate,step=sr/R;
+  const b=await dec(await blob.arrayBuffer()),d=b.getChannelData(0),R=16000,sr=b.sampleRate,step=sr/R;
   let a=0,z=d.length-1;while(a<z&&Math.abs(d[a])<.03)a++;while(z>a&&Math.abs(d[z])<.03)z--;
   if(z-a<sr*.1)throw 0;
   a=Math.max(0,a-(sr*.04|0));z=Math.min(d.length-1,z+(sr*.1|0));
@@ -285,22 +282,22 @@ async function toWav(blob){
 }
 $('rec').onclick=async()=>{
   if(rec){rec.stop();return}
-  hush();$('rec').disabled=true;
+  hush();session('play-and-record');$('rec').disabled=true;
   try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:true});
     const type=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t));
     const r=new MediaRecorder(stream,type?{mimeType:type}:{}),parts=[],k=key;
     r.ondataavailable=e=>parts.push(e.data);
     r.onstop=async()=>{
-      stream.getTracks().forEach(t=>t.stop());rec=null;$('rec').textContent='● Enregistrer';
+      stream.getTracks().forEach(t=>t.stop());rec=null;session('playback');$('rec').textContent='● Enregistrer';
       try{
         clips[k]=await toWav(new Blob(parts,{type:r.mimeType}));store(k,clips[k]);pend[k]=1;keepC();syncClips();setVoice('moi');
         const L=items(),i=L.findIndex(x=>x[0]===k),todo=L.slice(i+1).find(x=>!clip(x[0]));
         if(todo)key=todo[0];studio();
-      }catch(e){studio('Son trop faible ou trop court, recommence.')}
+      }catch(e){studio(e===0?'Son trop faible ou trop court, recommence.':'Enregistrement illisible sur cet appareil.')}
     };
     r.start();rec=r;$('rec').textContent='■ Stop';studio('Parle, puis touche Stop.');
-  }catch(e){studio('Micro indisponible : autorise-le dans les réglages du téléphone.')}
+  }catch(e){session('playback');studio('Micro indisponible : autorise-le dans les réglages du téléphone.')}
   $('rec').disabled=false;
 };
 $('items').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||rec)return;key=b.dataset.k;studio();if(clip(key))play([clip(key)])};
