@@ -84,17 +84,48 @@ h2,h3{border-left:5px solid #d0202e;padding-left:10px}
 #cur{display:block;font:italic 700 34px 'Exo 2',sans-serif}
 .chips .cur{outline:3px solid var(--fg)}
 .tgt{filter:brightness(1.9) saturate(1.3)}
+@media (orientation:landscape) and (min-width:700px){
+:root{--bh:calc(100vh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+@supports (height:100dvh){:root{--bh:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}}
+body{font-size:20px}
+main{max-width:1280px;padding:12px 22px}
+.hero svg{max-width:400px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 36px;align-items:start}
+#game{display:grid;grid-template-columns:minmax(300px,.9fr) minmax(0,1.1fr);grid-template-rows:repeat(5,auto) 1fr;grid-template-areas:"bar svg" "board svg" "slots svg" "msg svg" "actions svg" "log svg";column-gap:26px}
+#game>.bar{grid-area:bar}
+#board{grid-area:board}
+#slots{grid-area:slots}
+#msg{grid-area:msg}
+#actions{grid-area:actions;position:static}
+#log{grid-area:log}
+#target-svg{grid-area:svg;width:min(100%,var(--bh));justify-self:center;align-self:start;position:sticky;top:12px}
+.pl b{font-size:54px}
+#slots strong{font-size:36px}
+#actions button{padding:18px 8px;font-size:20px}
+#detail{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start}
+.sb{position:sticky;top:12px}
+.sb svg{width:min(100%,calc(var(--bh) - 150px));margin:auto}
+#studio{display:grid;grid-template-columns:minmax(280px,.8fr) 1.4fr;gap:0 26px;align-items:start}
+#studio>.bar{grid-column:1/-1}
+#rectop{grid-column:1;grid-row:2}
+#groups{grid-column:1;grid-row:3}
+#studio>.row:last-child{grid-column:1;grid-row:4}
+#items{grid-column:2;grid-row:2/span 3;align-content:start}
+#items button{padding:14px 18px;font-size:20px}
+}
+@media (orientation:portrait) and (min-width:700px){main{max-width:640px}body{font-size:20px}}
 </style>
 </head>
 <body>
 <main>
-<section id="setup">
+<section id="setup"><div class="cols"><div class="colL">
   <header class="hero"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 880" role="img" aria-label="Une Petite Flèche ?"><defs><clipPath id="cut"><rect width="1000" height="532"/></clipPath></defs><g clip-path="url(#cut)"><path d="M106.1 539.5A400 400 0 0 1 893.9 539.5" fill="none" stroke="#e9ded0" stroke-opacity=".45" stroke-width="5"/><path d="M445.2 124.3A350 350 0 0 1 554.8 124.3L549.8 155.4A318.5 318.5 0 0 0 450.2 155.4Z" fill="#c8202c" stroke="#aaa49b" stroke-width="2"/><path d="M450.2 155.4A318.5 318.5 0 0 1 549.8 155.4L533.9 255.7A217.0 217.0 0 0 0 466.1 255.7Z" fill="#151212" stroke="#aaa49b" stroke-width="2"/><path d="M466.1 255.7A217.0 217.0 0 0 1 533.9 255.7L529.6 283.3A189.0 189.0 0 0 0 470.4 283.3Z" fill="#c8202c" stroke="#aaa49b" stroke-width="2"/><path d="M470.4 283.3A189.0 189.0 0 0 1 529.6 283.3L509.3 411.2A59.50000000000001 59.50000000000001 0 0 0 490.7 411.2Z" fill="#151212" stroke="#aaa49b" stroke-width="2"/><path d="M554.8 124.3A350 350 0 0 1 658.9 158.1L644.6 186.2A318.5 318.5 0 0 0 549.8 155.4Z" fill="#12603a" stroke="#aaa49b" stroke-width="2"/><path d="M549.8 155.4A318.5 318.5 0 0 1 644.6 186.2L598.5 276.7A217.0 217.0 0 0 0 533.9 255.7Z" fill="#e9ded0" stroke="#aaa49b" stroke-width="2"/><path d="M533.9 255.7A217.0 217.0 0 0 1 598.5 276.7L585.8 301.6A189.0 189.0 0 0 0 529.6 283.3Z" fill="#12603a" stroke="#aaa49b" stroke-width="2"/><path d="M529.6 283.3A189.0 189.0 0 0 1 585.8 301.6L527.0 417.0A59.50000000000001 59.50000000000001 0 0 0 509.3 411.2Z" fill="#e9ded0" stroke="#aaa49b" stroke-width="2"/><path d="M658.9 158.1A350 350 0 0 1 747.5 222.5L725.2 244.8A318.5 318.5 0 0 0 644.6 186.2Z" fill="#c8202c" stroke="#aaa49b" stroke-width="2"/><path d="M644.6 186.2A318.5 318.5 0 0 1 725.2 244.8L653.4 316.6A217.0 217.0 0 0 0 598.5 276.7Z" fill="#151212" stroke="#aaa49b" stroke-width="2"/><path d="M598.5 276.7A217.0 217.0 0 0 1 653.4 316.6L633.6 336.4A189.0 189.0 0 0 0 585.8 301.6Z" fill="#c8202c" stroke="#aaa49b" stroke-width="2"/><path d="M585.8 301.6A189.0 189.0 0 0 1 633.6 336.4L542.1 427.9A59.50000000000001 59.50000000000001 0 0 0 527.0 417.0Z" fill="#151212" stroke="#aaa49b" stroke-width="2"/><path d="M747.5 222.5A350 350 0 0 1 811.9 311.1L783.8 325.4A318.5 318.5 0 0 0 725.2 244.8Z" fill="#12603a" stroke="#aaa49b" stroke-width="2"/><path d="M725.2 244.8A318.5 318.5 0 0 1 783.8 325.4L693.3 371.5A217.0 217.0 0 0 0 653.4 316.6Z" fill="#e9ded0" stroke="#aaa49b" stroke-width="2"/><path d="M653.4 316.6A217.0 217.0 0 0 1 693.3 371.5L668.4 384.2A189.0 189.0 0 0 0 633.6 336.4Z" fill="#12603a" stroke="#aaa49b" stroke-width="2"/><path d="M633.6 336.4A189.0 189.0 0 0 1 668.4 384.2L553.0 443.0A59.50000000000001 59.50000000000001 0 0 0 542.1 427.9Z" fill="#e9ded0" stroke="#aaa49b" stroke-width="2"/><path d="M811.9 311.1A350 350 0 0 1 845.7 415.2L814.6 420.2A318.5 318.5 0 0 0 783.8 325.4Z" fill="#c8202c" stroke="#aaa49b" stroke-width="2"/><path d="M783.8 325.4A318.5 318.5 0 0 1 814.6 420.2L714.3 436.1A217.0 217.0 0 0 0 693.3 371.5Z" fill="#151212" stroke="#aaa49b" stroke-width="2"/><path d="M693.3 371.5A217.0 217.0 0 0 1 714.3 436.1L686.7 440.4A189.0 189.0 0 0 0 668.4 384.2Z" fill="#c8202c" stroke="#aaa49b" stroke-width="2"/><path d="M668.4 384.2A189.0 189.0 0 0 1 686.7 440.4L558.8 460.7A59.50000000000001 59.50000000000001 0 0 0 553.0 443.0Z" fill="#151212" stroke="#aaa49b" stroke-width="2"/><path d="M845.7 415.2A350 350 0 0 1 845.7 524.8L814.6 519.8A318.5 318.5 0 0 0 814.6 420.2Z" fill="#12603a" stroke="#aaa49b" stroke-width="2"/><path d="M814.6 420.2A318.5 318.5 0 0 1 814.6 519.8L714.3 503.9A217.0 217.0 0 0 0 714.3 436.1Z" fill="#e9ded0" stroke="#aaa49b" stroke-width="2"/><path d="M714.3 436.1A217.0 217.0 0 0 1 714.3 503.9L686.7 499.6A189.0 189.0 0 0 0 686.7 440.4Z" fill="#12603a" stroke="#aaa49b" stroke-width="2"/><path d="M686.7 440.4A189.0 189.0 0 0 1 686.7 499.6L558.8 479.3A59.50000000000001 59.50000000000001 0 0 0 558.8 460.7Z" fill="#e9ded0" stroke="#aaa49b" stroke-width="2"/><path d="M845.7 524.8A350 350 0 0 1 832.9 578.2L802.9 568.4A318.5 318.5 0 0 0 814.6 519.8Z" fill="#c8202c" stroke="#aaa49b" stroke-width="2"/><path d="M814.6 519.8A318.5 318.5 0 0 1 802.9 568.4L706.4 537.1A217.0 217.0 0 0 0 714.3 503.9Z" fill="#151212" stroke="#aaa49b" stroke-width="2"/><path d="M714.3 503.9A217.0 217.0 0 0 1 706.4 537.1L679.7 528.4A189.0 189.0 0 0 0 686.7 499.6Z" fill="#c8202c" stroke="#aaa49b" stroke-width="2"/><path d="M686.7 499.6A189.0 189.0 0 0 1 679.7 528.4L556.6 488.4A59.50000000000001 59.50000000000001 0 0 0 558.8 479.3Z" fill="#151212" stroke="#aaa49b" stroke-width="2"/><path d="M167.1 578.2A350 350 0 0 1 154.3 524.8L185.4 519.8A318.5 318.5 0 0 0 197.1 568.4Z" fill="#c8202c" stroke="#aaa49b" stroke-width="2"/><path d="M197.1 568.4A318.5 318.5 0 0 1 185.4 519.8L285.7 503.9A217.0 217.0 0 0 0 293.6 537.1Z" fill="#151212" stroke="#aaa49b" stroke-width="2"/><path d="M293.6 537.1A217.0 217.0 0 0 1 285.7 503.9L313.3 499.6A189.0 189.0 0 0 0 320.3 528.4Z" fill="#c8202c" stroke="#aaa49b" stroke-width="2"/><path d="M320.3 528.4A189.0 189.0 0 0 1 313.3 499.6L441.2 479.3A59.50000000000001 59.50000000000001 0 0 0 443.4 488.4Z" fill="#151212" stroke="#aaa49b" stroke-width="2"/><path d="M154.3 524.8A350 350 0 0 1 154.3 415.2L185.4 420.2A318.5 318.5 0 0 0 185.4 519.8Z" fill="#12603a" stroke="#aaa49b" stroke-width="2"/><path d="M185.4 519.8A318.5 318.5 0 0 1 185.4 420.2L285.7 436.1A217.0 217.0 0 0 0 285.7 503.9Z" fill="#e9ded0" stroke="#aaa49b" stroke-width="2"/><path d="M285.7 503.9A217.0 217.0 0 0 1 285.7 436.1L313.3 440.4A189.0 189.0 0 0 0 313.3 499.6Z" fill="#12603a" stroke="#aaa49b" stroke-width="2"/><path d="M313.3 499.6A189.0 189.0 0 0 1 313.3 440.4L441.2 460.7A59.50000000000001 59.50000000000001 0 0 0 441.2 479.3Z" fill="#e9ded0" stroke="#aaa49b" stroke-width="2"/><path d="M154.3 415.2A350 350 0 0 1 188.1 311.1L216.2 325.4A318.5 318.5 0 0 0 185.4 420.2Z" fill="#c8202c" stroke="#aaa49b" stroke-width="2"/><path d="M185.4 420.2A318.5 318.5 0 0 1 216.2 325.4L306.7 371.5A217.0 217.0 0 0 0 285.7 436.1Z" fill="#151212" stroke="#aaa49b" stroke-width="2"/><path d="M285.7 436.1A217.0 217.0 0 0 1 306.7 371.5L331.6 384.2A189.0 189.0 0 0 0 313.3 440.4Z" fill="#c8202c" stroke="#aaa49b" stroke-width="2"/><path d="M313.3 440.4A189.0 189.0 0 0 1 331.6 384.2L447.0 443.0A59.50000000000001 59.50000000000001 0 0 0 441.2 460.7Z" fill="#151212" stroke="#aaa49b" stroke-width="2"/><path d="M188.1 311.1A350 350 0 0 1 252.5 222.5L274.8 244.8A318.5 318.5 0 0 0 216.2 325.4Z" fill="#12603a" stroke="#aaa49b" stroke-width="2"/><path d="M216.2 325.4A318.5 318.5 0 0 1 274.8 244.8L346.6 316.6A217.0 217.0 0 0 0 306.7 371.5Z" fill="#e9ded0" stroke="#aaa49b" stroke-width="2"/><path d="M306.7 371.5A217.0 217.0 0 0 1 346.6 316.6L366.4 336.4A189.0 189.0 0 0 0 331.6 384.2Z" fill="#12603a" stroke="#aaa49b" stroke-width="2"/><path d="M331.6 384.2A189.0 189.0 0 0 1 366.4 336.4L457.9 427.9A59.50000000000001 59.50000000000001 0 0 0 447.0 443.0Z" fill="#e9ded0" stroke="#aaa49b" stroke-width="2"/><path d="M252.5 222.5A350 350 0 0 1 341.1 158.1L355.4 186.2A318.5 318.5 0 0 0 274.8 244.8Z" fill="#c8202c" stroke="#aaa49b" stroke-width="2"/><path d="M274.8 244.8A318.5 318.5 0 0 1 355.4 186.2L401.5 276.7A217.0 217.0 0 0 0 346.6 316.6Z" fill="#151212" stroke="#aaa49b" stroke-width="2"/><path d="M346.6 316.6A217.0 217.0 0 0 1 401.5 276.7L414.2 301.6A189.0 189.0 0 0 0 366.4 336.4Z" fill="#c8202c" stroke="#aaa49b" stroke-width="2"/><path d="M366.4 336.4A189.0 189.0 0 0 1 414.2 301.6L473.0 417.0A59.50000000000001 59.50000000000001 0 0 0 457.9 427.9Z" fill="#151212" stroke="#aaa49b" stroke-width="2"/><path d="M341.1 158.1A350 350 0 0 1 445.2 124.3L450.2 155.4A318.5 318.5 0 0 0 355.4 186.2Z" fill="#12603a" stroke="#aaa49b" stroke-width="2"/><path d="M355.4 186.2A318.5 318.5 0 0 1 450.2 155.4L466.1 255.7A217.0 217.0 0 0 0 401.5 276.7Z" fill="#e9ded0" stroke="#aaa49b" stroke-width="2"/><path d="M401.5 276.7A217.0 217.0 0 0 1 466.1 255.7L470.4 283.3A189.0 189.0 0 0 0 414.2 301.6Z" fill="#12603a" stroke="#aaa49b" stroke-width="2"/><path d="M414.2 301.6A189.0 189.0 0 0 1 470.4 283.3L490.7 411.2A59.50000000000001 59.50000000000001 0 0 0 473.0 417.0Z" fill="#e9ded0" stroke="#aaa49b" stroke-width="2"/><circle cx="500" cy="470" r="59.50000000000001" fill="#12603a" stroke="#d8d2c8" stroke-width="4"/><circle cx="500" cy="470" r="28.0" fill="#c8202c" stroke="#d8d2c8" stroke-width="3"/></g><defs><linearGradient id="metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#55585d"/><stop offset=".4" stop-color="#f4f5f6"/><stop offset="1" stop-color="#35383d"/></linearGradient></defs>
 <g transform="translate(500 470) rotate(42)"><path d="M0 0L-6 -95H6Z" fill="#d5d8da"/><rect x="-18" y="-235" width="36" height="145" rx="14" fill="url(#metal)"/><path d="M-18 -214H18" stroke="#26262a" stroke-width="4"/><path d="M-18 -201H18" stroke="#26262a" stroke-width="4"/><path d="M-18 -188H18" stroke="#26262a" stroke-width="4"/><path d="M-18 -175H18" stroke="#26262a" stroke-width="4"/><path d="M-18 -162H18" stroke="#26262a" stroke-width="4"/><path d="M-18 -149H18" stroke="#26262a" stroke-width="4"/><path d="M-18 -136H18" stroke="#26262a" stroke-width="4"/><path d="M-18 -123H18" stroke="#26262a" stroke-width="4"/><path d="M-18 -110H18" stroke="#26262a" stroke-width="4"/><path d="M-9 -233L-6 -330H6L9 -233Z" fill="#2a272b" stroke="#8d8a90" stroke-width="2"/>
 <path d="M0 -305L-68 -365V-440L-35 -475L0 -450L35 -475L68 -440V-365Z" fill="#151212" stroke="#e9ded0" stroke-width="4" stroke-linejoin="round"/><path d="M-66 -439L-36 -470L-5 -338L-20 -334ZM66 -439L36 -470L5 -338L20 -334Z" fill="#c8202c"/><path d="M0 -305V-450" stroke="#e9ded0" stroke-width="2"/></g><path d="M40 603L235 596V608ZM960 603L765 596V608Z" fill="#c8202c"/><text x="500" y="635" style="font-family:'Exo 2';font-style:italic;font-weight:500;font-size:100px;fill:#e9ded0;text-anchor:middle;dominant-baseline:auto">Une Petite</text><text x="750" y="792" style="font-family:'Exo 2';font-style:italic;font-weight:700;font-size:190px;fill:#e9ded0;text-anchor:end;dominant-baseline:auto">Flèche</text><text x="772" y="792" style="font-family:'Exo 2';font-style:italic;font-weight:700;font-size:190px;fill:#c8202c;text-anchor:start;dominant-baseline:auto">?</text><path d="M130 862Q480 792 885 820Q500 808 130 862Z" fill="#c8202c"/></svg></header>
   <h2>Qui joue&nbsp;?</h2>
   <div class="chips" id="names"></div>
   <div class="row"><input id="newname" maxlength="20" placeholder="Prénom" aria-label="Prénom du nouveau profil"><button id="add">Créer le profil</button></div>
+  </div><div class="colR">
   <div class="row"><label for="first">Premier joueur</label><select id="first"><option value="draw">Tirage au sort</option><option value="order">Dans l’ordre</option></select></div>
   <div class="row"><label for="fmt">Format</label><select id="fmt"><option value="legs">Manches simples</option><option value="sets">Compétition (sets)</option></select></div>
   <div id="comp" hidden><div class="row"><label for="sets">Sets à gagner</label><select id="sets"></select></div><div class="row"><label for="setlegs">Manches par set</label><select id="setlegs"></select></div></div>
@@ -108,6 +139,7 @@ h2,h3{border-left:5px solid #d0202e;padding-left:10px}
   <div class="row"><button id="showstats" style="flex:1">Statistiques et historique</button></div>
   <div class="row"><input id="url" placeholder="Adresse de synchronisation" aria-label="Adresse de synchronisation"><button id="link">Synchroniser</button></div>
   <small id="sync"></small>
+</div></div>
 </section>
 <section id="studio" hidden>
   <div class="row bar"><span id="count"></span><button id="sback">Retour</button></div>
@@ -318,6 +350,13 @@ $('voice').value=voice();
 $('voice').onchange=e=>{setVoice(e.target.value);speak(['180'],max180(),true)};
 if(window.speechSynthesis)speechSynthesis.getVoices();
 /* Modes : tour de l'horloge et cricket */
+let wl,wlBusy=false;
+async function keepAwake(){
+  if(wl||wlBusy||!navigator.wakeLock)return;wlBusy=true;
+  try{wl=await navigator.wakeLock.request('screen');wl.onrelease=()=>{wl=null}}catch(e){}
+  wlBusy=false;
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S)keepAwake()});
 let MODE='x01',SETS=0,SETLEGS=0,DRAW=true,drawT;
 function legWin(p){
   S.over=S.legWon=true;p.legs++;
@@ -414,7 +453,7 @@ function next(){
 }
 function render(){
   $('setup').hidden=!!S;$('game').hidden=!S;
-  if(!S)return;
+  if(!S){if(wl){wl.release();wl=null}return}keepAwake();
   $('info').textContent=S.sets?`Set ${S.set}, manche ${S.leg} (${S.sets} sets de ${S.setLegs} manches)`:`${{clock:'Tour de l’horloge, manche',cricket:'Cricket, manche'}[S.mode]||'Manche'} ${S.leg}, premier à ${S.target}`;
   document.querySelectorAll('#target-svg .tgt').forEach(e=>e.classList.remove('tgt'));
   if(S.mode=='clock'){const t=S.players[S.cur].t;document.querySelectorAll(`#target-svg [data-v="${t>20?25:t}"]`).forEach(e=>e.classList.add('tgt'))}
@@ -515,9 +554,8 @@ function stats(){
   const zones={};mine.forEach(p=>Object.entries(p.h||{}).forEach(([z,c])=>zones[z]=(zones[z]||0)+(+c||0)));
   const top=Object.entries(zones).filter(e=>e[0]!='Raté').sort((a,b)=>b[1]-a[1]).slice(0,3), tot=Object.values(zones).reduce((a,b)=>a+b,0), pc=c=>tot?(c/tot*100).toFixed(1).replace('.',','):0;
   const duels=ms.filter(m=>m.players.length>1), wins=duels.filter(m=>m.winner===view).length;
-  $('detail').innerHTML=ms.length?`<div class="stats">${[['Matchs joués',ms.length],['Victoires',duels.length?wins+' ('+Math.round(wins/duels.length*100)+' %)':0],['Moyenne sur 3 fléchettes',sum('n')?(sum('pts')/sum('n')*3).toFixed(1):0],['Meilleure volée',max('best')],['Volées à 180',sum('s180')],['Meilleure finition',max('out')]].map(([t,v])=>`<div><small>${t}</small><b>${v}</b></div>`).join('')}</div>
-  <h3>Zones les plus touchées</h3><svg viewBox="-200 -200 400 400" role="img" aria-label="Carte des zones touchées">${heat(zones)}</svg><div id="zinfo">Touche une zone pour le détail</div><p><small>Gris : jamais touchée. Du jaune au rouge : de plus en plus souvent.<br>Top 3 : ${top.map(([z,c])=>esc(z)+' ('+pc(c)+' %)').join(', ')}<br>Fléchettes ratées : ${pc(zones['Raté']||0)} %, sur ${tot} lancées.</small></p>
-  <h3>Historique des matchs</h3>${ms.slice(0,50).map(m=>`<div class="m"><small>${new Date(+m.at).toLocaleDateString('fr-FR')}, ${{clock:'Tour de l’horloge',cricket:'Cricket'}[m.mode]||+m.start}${m.fmt=='sets'?', compétition':''}</small><br>${m.players.map(p=>(p.id===m.winner?'🏆 ':'')+esc(String(p.name))+' : '+(+p.legs||0)).join(', ')}</div>`).join('')}`:'<p>Aucun match terminé pour ce profil.</p>';
+  $('detail').innerHTML=ms.length?`<div class="sa"><div class="stats">${[['Matchs joués',ms.length],['Victoires',duels.length?wins+' ('+Math.round(wins/duels.length*100)+' %)':0],['Moyenne sur 3 fléchettes',sum('n')?(sum('pts')/sum('n')*3).toFixed(1):0],['Meilleure volée',max('best')],['Volées à 180',sum('s180')],['Meilleure finition',max('out')]].map(([t,v])=>`<div><small>${t}</small><b>${v}</b></div>`).join('')}</div>
+  <h3>Historique des matchs</h3>${ms.slice(0,50).map(m=>`<div class="m"><small>${new Date(+m.at).toLocaleDateString('fr-FR')}, ${{clock:'Tour de l’horloge',cricket:'Cricket'}[m.mode]||+m.start}${m.fmt=='sets'?', compétition':''}</small><br>${m.players.map(p=>(p.id===m.winner?'🏆 ':'')+esc(String(p.name))+' : '+(+p.legs||0)).join(', ')}</div>`).join('')}</div><div class="sb"><h3>Zones les plus touchées</h3><svg viewBox="-200 -200 400 400" role="img" aria-label="Carte des zones touchées">${heat(zones)}</svg><div id="zinfo">Touche une zone pour le détail</div><p><small>Gris : jamais touchée. Du jaune au rouge : de plus en plus souvent.<br>Top 3 : ${top.map(([z,c])=>esc(z)+' ('+pc(c)+' %)').join(', ')}<br>Fléchettes ratées : ${pc(zones['Raté']||0)} %, sur ${tot} lancées.</small></p></div>`:'<p>Aucun match terminé pour ce profil.</p>';
 }
 $('names').onclick=e=>{
   const b=e.target.closest('[data-id]');if(!b)return;
